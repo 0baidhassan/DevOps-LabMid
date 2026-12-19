@@ -6,3 +6,7 @@ results.xml
 report-output.json
 test-report.json
 actions-runner/
+
+venv/
+.venv/
+.ci-venv/
