@@ -14,4 +14,4 @@ def report():
     print('Saved test-report.json:', data.get('overall_status'), flush=True)
     return jsonify(saved=True)
 if __name__ == '__main__':
-    app.run(host='127.0.0.1',port=5001)
+        app.run(host='0.0.0.0', port=5001)
