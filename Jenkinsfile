@@ -8,7 +8,7 @@ pipeline {
     }
 
     triggers {
-        pollSCM('H/2 * * * *')
+        githubPush()
     }
 
     environment {
@@ -29,7 +29,7 @@ pipeline {
 
                     env.IMAGE_TAG = "${env.BUILD_NUMBER}-${env.GITHUB_SHA.take(12)}"
 
-                    // Keep test container names unique across Jenkins jobs.
+                    // Give each build its own test containers and Compose project.
                     def runKey = sh(
                         script: 'printf %s "$BUILD_TAG" | sha256sum | cut -c1-16',
                         returnStdout: true
@@ -87,6 +87,7 @@ pipeline {
                     junit 'ci-results/docker.xml'
                 }
             }
+
             post {
                 failure {
                     script {
@@ -118,6 +119,7 @@ pipeline {
                     junit 'ci-results/compose.xml'
                 }
             }
+
             post {
                 failure {
                     script {
@@ -133,9 +135,9 @@ pipeline {
             when {
                 expression { fileExists('ci-results/docker.xml') }
             }
+
             steps {
-                // make_report.py reads results.xml. Use one suite so the
-                // three portal tests are counted once in the JSON report.
+                // Count each portal test once in the JSON report.
                 sh '''
                     cp ci-results/docker.xml results.xml
                     python3 -m venv .ci-venv
@@ -168,6 +170,7 @@ pipeline {
             when {
                 expression { currentBuild.currentResult == 'SUCCESS' }
             }
+
             steps {
                 sh '''
                     docker compose up -d --no-build --no-deps portal
