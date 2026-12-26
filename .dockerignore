@@ -1,0 +1,14 @@
+@'
+.git/
+venv/
+.venv/
+.ci-venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.db
+*.db-*
+test-report.json
+report-output.json
+results.xml
+'@ | Set-Content -Encoding ascii .dockerignore
