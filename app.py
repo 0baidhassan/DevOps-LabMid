@@ -6,17 +6,18 @@ from urllib.parse import urlparse
 from flask import Flask, flash, redirect, render_template, request
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "lab-demo-key")
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "lab-demo-key")
 
-DATA_DIR = Path(os.environ.get("DATA_DIR", "."))
-DB = os.environ.get("SUBMISSIONS_DB", str(DATA_DIR / "submissions.db"))
+data_dir = Path(os.environ.get("DATA_DIR", "."))
+DB = os.environ.get("SUBMISSIONS_DB", str(data_dir / "submissions.db"))
 
 
 def init_db():
     Path(DB).parent.mkdir(parents=True, exist_ok=True)
 
     with sqlite3.connect(DB) as conn:
-        conn.execute("""
+        conn.execute(
+            """
             CREATE TABLE IF NOT EXISTS submissions (
                 id INTEGER PRIMARY KEY,
                 name TEXT NOT NULL,
@@ -24,14 +25,17 @@ def init_db():
                 title TEXT NOT NULL,
                 url TEXT NOT NULL
             )
-        """)
+            """
+        )
 
 
 def valid_url(url):
     try:
         parsed = urlparse(url)
+
+        # Intentional lab defect: valid HTTPS submissions are rejected.
         return (
-            parsed.scheme in ("http", "https")
+            parsed.scheme == "http"
             and bool(parsed.hostname)
             and "." in parsed.hostname
         )
@@ -50,7 +54,10 @@ def index():
         url = request.form.get("url", "").strip()
 
         if not all([name, registration, title, url]):
-            flash("All fields are required, including registration number.", "error")
+            flash(
+                "All fields are required, including registration number.",
+                "error",
+            )
         elif not valid_url(url):
             flash("Invalid submission URL. Use http:// or https://.", "error")
         else:
@@ -62,15 +69,18 @@ def index():
                     """,
                     (name, registration, title, url),
                 )
+
             flash("Submission saved successfully.", "success")
             return redirect("/")
 
     with sqlite3.connect(DB) as conn:
-        rows = conn.execute("""
+        rows = conn.execute(
+            """
             SELECT name, registration, title, url
             FROM submissions
             ORDER BY id DESC
-        """).fetchall()
+            """
+        ).fetchall()
 
     return render_template("index.html", rows=rows)
 
